@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<title>Consulta Hortifruti</title>
+
+<style>
+body { font-family: Arial; background: #f4f4f4; padding: 20px; }
+.container { max-width: 400px; margin: auto; text-align: center; }
+
+input {
+  padding: 12px;
+  width: 100%;
+  font-size: 18px;
+}
+
+button {
+  padding: 10px;
+  width: 100%;
+  margin-top: 5px;
+  background: green;
+  color: white;
+  border: none;
+}
+
+#sugestoes {
+  background: white;
+  border: 1px solid #ccc;
+  max-height: 150px;
+  overflow-y: auto;
+  text-align: left;
+}
+
+.item { padding: 10px; cursor: pointer; }
+.item:hover { background: #e8f5e9; }
+
+#resultado { margin-top: 15px; font-weight: bold; }
+
+.favorito {
+  background: white;
+  padding: 8px;
+  margin-top: 5px;
+  cursor: pointer;
+  border-left: 5px solid green;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🥬 Consulta Hortifruti</h2>
+
+<input type="text" id="busca" placeholder="Digite o produto..." oninput="sugerir()">
+
+<div id="sugestoes"></div>
+
+<button onclick="favoritar()">⭐ Salvar Favorito</button>
+
+<div id="resultado"></div>
+
+<h3>⭐ Favoritos</h3>
+<div id="listaFavoritos"></div>
+
+</div>
+
+<script>
+
+// 🔥 LISTA COMPLETA
+const produtos = [
+{ nome: "abacate kg", codigo: "129076" },
+{ nome: "ameixa importada kg", codigo: "0" },
+{ nome: "banana nanica kg", codigo: "124362" },
+{ nome: "banana prata kg", codigo: "124361" },
+{ nome: "coco seco kg", codigo: "129145" },
+{ nome: "coco verde um", codigo: "0" },
+{ nome: "laranja pera kg", codigo: "129171" },
+{ nome: "laranja lima kg", codigo: "129170" },
+{ nome: "goiaba vermelha kg", codigo: "129168" },
+{ nome: "laranja lima importada kg", codigo: "0" },
+{ nome: "maçã fuji g", codigo: "129182" },
+{ nome: "limão tahiti kg", codigo: "129173" },
+{ nome: "maçã gala kg", codigo: "129183" },
+{ nome: "mamão formosa", codigo: "129186" },
+{ nome: "maça italiana kg", codigo: "0" },
+{ nome: "mamão papaya kg", codigo: "133297" },
+{ nome: "manga palmer kg", codigo: "129188" },
+{ nome: "manga tommy kg", codigo: "129189" },
+{ nome: "maracuja azedo kg", codigo: "129190" },
+{ nome: "melancia um", codigo: "45802" },
+{ nome: "melão amarelo kg", codigo: "129191" },
+{ nome: "melão p sapo kg", codigo: "46744" },
+{ nome: "nectarina nacional kg", codigo: "0" },
+{ nome: "mexerica morgot kg", codigo: "129192" },
+{ nome: "melão t da mônica", codigo: "105734" },
+{ nome: "nectarina importada kg", codigo: "0" },
+{ nome: "pessego nacional", codigo: "0" },
+{ nome: "pera packans kg", codigo: "0" },
+{ nome: "pera willians kg", codigo: "129200" },
+{ nome: "pessego importado", codigo: "0" },
+{ nome: "abóbora cabothia kg", codigo: "129077" },
+{ nome: "abóbora italia kg", codigo: "129078" },
+{ nome: "abóbora moranga kg", codigo: "129079" },
+{ nome: "abóbora paulista kg", codigo: "129081" },
+{ nome: "abóbora seca kg", codigo: "129082" },
+{ nome: "alho médio kg", codigo: "129084" },
+{ nome: "batata doce rosada", codigo: "129107" },
+{ nome: "batata lavada kg", codigo: "129108" },
+{ nome: "berinjela kg", codigo: "129109" },
+{ nome: "beterraba kg", codigo: "129110" },
+{ nome: "cebola nacional granel kg", codigo: "129141" },
+{ nome: "cebola nacional miuda kg", codigo: "129140" },
+{ nome: "cebola roxa kg", codigo: "133293" },
+{ nome: "cenoura kg", codigo: "129167" },
+{ nome: "gengibre kg", codigo: "129167" },
+{ nome: "inhame kg", codigo: "114920" },
+{ nome: "pepino caipira kg", codigo: "129197" },
+{ nome: "pepino japonês kg", codigo: "129196" },
+{ nome: "pimenta dedo de moça kg", codigo: "133280" },
+{ nome: "pimentão amarelo kg", codigo: "129204" },
+{ nome: "pimentão verde kg", codigo: "121354" },
+{ nome: "pimentão vermelho kg", codigo: "129206" },
+{ nome: "pinhão kg", codigo: "0" },
+{ nome: "repolho roxo kg", codigo: "129266" },
+{ nome: "repolho verde kg", codigo: "129263" },
+{ nome: "tomate doce kg", codigo: "129266" },
+{ nome: "tomate médio kg", codigo: "129267" }
+];
+
+// ⭐ FAVORITOS
+let favoritos = JSON.parse(localStorage.getItem("favoritos")) || [];
+let produtoAtual = null;
+
+function salvarFavoritos() {
+  localStorage.setItem("favoritos", JSON.stringify(favoritos));
+}
+
+// 🔍 BUSCA COM SUGESTÕES
+function sugerir() {
+  let valor = document.getElementById("busca").value.toLowerCase();
+  let lista = document.getElementById("sugestoes");
+  lista.innerHTML = "";
+
+  if (!valor) return;
+
+  let filtrados = produtos.filter(p => p.nome.includes(valor)).slice(0, 10);
+
+  filtrados.forEach(p => {
+    let div = document.createElement("div");
+    div.className = "item";
+    div.innerText = p.nome;
+
+    div.onclick = () => {
+      document.getElementById("busca").value = p.nome;
+      lista.innerHTML = "";
+      mostrarResultado(p);
+    };
+
+    lista.appendChild(div);
+  });
+}
+
+// 📦 RESULTADO
+function mostrarResultado(p) {
+  produtoAtual = p;
+  document.getElementById("resultado").innerHTML =
+    "📦 " + p.nome + "<br>🔢 Código: " + p.codigo;
+}
+
+// ⭐ FAVORITAR
+function favoritar() {
+  if (!produtoAtual) return;
+
+  if (!favoritos.find(f => f.nome === produtoAtual.nome)) {
+    favoritos.push(produtoAtual);
+    salvarFavoritos();
+    carregarFavoritos();
+  }
+}
+
+// 📋 LISTAR FAVORITOS
+function carregarFavoritos() {
+  let lista = document.getElementById("listaFavoritos");
+  lista.innerHTML = "";
+
+  favoritos.forEach(p => {
+    let div = document.createElement("div");
+    div.className = "favorito";
+    div.innerText = p.nome + " → " + p.codigo;
+    div.onclick = () => mostrarResultado(p);
+    lista.appendChild(div);
+  });
+}
+
+// INIT
+carregarFavoritos();
+
+</script>
+
+</body>
+</html>
